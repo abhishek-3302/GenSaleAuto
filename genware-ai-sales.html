@@ -1,0 +1,1032 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Genware AI Sales Automation</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;500;600;700;800&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet"/>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+:root{
+  --bg:#0a0c0f;
+  --bg2:#111318;
+  --bg3:#181c24;
+  --border:#1e2330;
+  --border2:#2a3040;
+  --text:#e8eaf0;
+  --muted:#6b7280;
+  --accent:#00d4aa;
+  --accent2:#0099ff;
+  --warn:#f59e0b;
+  --danger:#ef4444;
+  --success:#10b981;
+  --purple:#8b5cf6;
+  --font:'Syne',sans-serif;
+  --mono:'DM Mono',monospace;
+}
+body{background:var(--bg);color:var(--text);font-family:var(--font);min-height:100vh;overflow-x:hidden}
+
+/* Layout */
+.shell{display:grid;grid-template-columns:220px 1fr;grid-template-rows:56px 1fr;min-height:100vh}
+.topbar{grid-column:1/-1;background:var(--bg2);border-bottom:1px solid var(--border);display:flex;align-items:center;padding:0 24px;gap:16px;position:sticky;top:0;z-index:100}
+.logo{font-size:17px;font-weight:800;letter-spacing:-0.5px;color:var(--accent)}
+.logo span{color:var(--muted)}
+.topbar-right{margin-left:auto;display:flex;align-items:center;gap:12px}
+.status-dot{width:8px;height:8px;border-radius:50%;background:var(--success);animation:pulse 2s infinite}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.4}}
+.status-label{font-size:12px;color:var(--muted);font-family:var(--mono)}
+
+/* Sidebar */
+.sidebar{background:var(--bg2);border-right:1px solid var(--border);padding:20px 0}
+.nav-item{display:flex;align-items:center;gap:10px;padding:10px 20px;cursor:pointer;font-size:13px;font-weight:500;color:var(--muted);transition:all .15s;border-left:2px solid transparent}
+.nav-item:hover{color:var(--text);background:var(--bg3)}
+.nav-item.active{color:var(--accent);border-left-color:var(--accent);background:rgba(0,212,170,.06)}
+.nav-icon{width:16px;height:16px;opacity:.7}
+.nav-section{font-size:10px;font-weight:700;color:var(--muted);letter-spacing:1.5px;padding:16px 20px 6px;text-transform:uppercase}
+
+/* Main */
+.main{padding:28px;overflow-y:auto;display:flex;flex-direction:column;gap:24px}
+
+/* Cards */
+.card{background:var(--bg2);border:1px solid var(--border);border-radius:12px;padding:20px}
+.card-title{font-size:13px;font-weight:700;color:var(--muted);letter-spacing:.8px;text-transform:uppercase;margin-bottom:16px}
+
+/* Stats row */
+.stats{display:grid;grid-template-columns:repeat(5,1fr);gap:12px}
+.stat{background:var(--bg3);border:1px solid var(--border);border-radius:10px;padding:16px}
+.stat-val{font-size:28px;font-weight:800;line-height:1}
+.stat-label{font-size:11px;color:var(--muted);margin-top:4px;font-family:var(--mono)}
+.stat-delta{font-size:11px;margin-top:8px}
+.up{color:var(--success)} .down{color:var(--danger)} .neutral{color:var(--muted)}
+
+/* Pipeline */
+.pipeline{display:grid;grid-template-columns:repeat(7,1fr);gap:8px}
+.pipe-col{background:var(--bg3);border:1px solid var(--border);border-radius:10px;padding:12px}
+.pipe-header{font-size:10px;font-weight:700;letter-spacing:.8px;text-transform:uppercase;margin-bottom:10px;display:flex;align-items:center;gap:6px}
+.pipe-count{background:var(--border2);border-radius:20px;padding:1px 7px;font-size:10px;font-family:var(--mono)}
+.lead-card{background:var(--bg2);border:1px solid var(--border);border-radius:7px;padding:9px;margin-bottom:6px;cursor:pointer;transition:border-color .15s}
+.lead-card:hover{border-color:var(--border2)}
+.lead-name{font-size:12px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.lead-biz{font-size:10px;color:var(--muted);margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.lead-time{font-size:10px;color:var(--muted);margin-top:4px;font-family:var(--mono)}
+
+/* Stage colors */
+.s1{border-top:2px solid #6b7280}
+.s2{border-top:2px solid var(--accent2)}
+.s3{border-top:2px solid var(--accent)}
+.s4{border-top:2px solid var(--warn)}
+.s5{border-top:2px solid var(--purple)}
+.s6{border-top:2px solid #f97316}
+.s7{border-top:2px solid var(--success)}
+
+/* AI Action Panel */
+.action-grid{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.action-card{background:var(--bg3);border:1px solid var(--border);border-radius:10px;padding:16px;cursor:pointer;transition:all .2s}
+.action-card:hover{border-color:var(--accent);background:rgba(0,212,170,.04)}
+.action-title{font-size:13px;font-weight:700;margin-bottom:4px;display:flex;align-items:center;gap:8px}
+.action-desc{font-size:11px;color:var(--muted);line-height:1.5}
+.action-badge{font-size:9px;font-family:var(--mono);padding:2px 6px;border-radius:4px;font-weight:600}
+.badge-auto{background:rgba(16,185,129,.15);color:var(--success)}
+.badge-ai{background:rgba(0,212,170,.15);color:var(--accent)}
+.badge-human{background:rgba(239,68,68,.12);color:var(--danger)}
+
+/* AI Chat / Output */
+.ai-output{background:var(--bg);border:1px solid var(--border);border-radius:8px;padding:16px;font-family:var(--mono);font-size:12px;line-height:1.7;color:var(--text);min-height:120px;white-space:pre-wrap;max-height:320px;overflow-y:auto}
+.ai-output .ai-line{color:var(--accent)}
+.ai-output .step{color:var(--accent2)}
+.ai-output .warn{color:var(--warn)}
+.ai-output .ok{color:var(--success)}
+
+/* Buttons */
+.btn{padding:9px 18px;border-radius:7px;border:none;cursor:pointer;font-family:var(--font);font-weight:600;font-size:13px;transition:all .15s}
+.btn-primary{background:var(--accent);color:#000}
+.btn-primary:hover{background:#00bfa0}
+.btn-primary:disabled{opacity:.4;cursor:not-allowed}
+.btn-ghost{background:transparent;border:1px solid var(--border2);color:var(--text)}
+.btn-ghost:hover{border-color:var(--accent);color:var(--accent)}
+.btn-danger{background:rgba(239,68,68,.1);border:1px solid rgba(239,68,68,.3);color:var(--danger)}
+.btn-row{display:flex;gap:10px;flex-wrap:wrap;margin-top:12px}
+
+/* Form */
+.form-row{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:12px}
+.form-group{display:flex;flex-direction:column;gap:5px}
+.form-group label{font-size:11px;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:.5px}
+.form-group input,.form-group select,.form-group textarea{background:var(--bg);border:1px solid var(--border);border-radius:7px;padding:9px 12px;color:var(--text);font-family:var(--font);font-size:13px;transition:border-color .15s;resize:vertical}
+.form-group input:focus,.form-group select:focus,.form-group textarea:focus{outline:none;border-color:var(--accent)}
+.form-group textarea{min-height:80px}
+select option{background:var(--bg2)}
+
+/* Lead detail modal */
+.modal-overlay{position:fixed;inset:0;background:rgba(0,0,0,.7);z-index:200;display:flex;align-items:center;justify-content:center;backdrop-filter:blur(4px)}
+.modal{background:var(--bg2);border:1px solid var(--border2);border-radius:16px;padding:28px;width:600px;max-height:85vh;overflow-y:auto}
+.modal-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:20px}
+.modal-title{font-size:18px;font-weight:800}
+.close-btn{background:var(--bg3);border:1px solid var(--border);border-radius:6px;color:var(--muted);cursor:pointer;padding:6px 10px;font-size:16px}
+
+/* Timeline */
+.timeline{display:flex;flex-direction:column;gap:8px;margin-top:12px}
+.tl-item{display:flex;gap:12px;align-items:flex-start}
+.tl-dot{width:8px;height:8px;border-radius:50%;margin-top:5px;flex-shrink:0}
+.tl-text{font-size:12px;color:var(--muted);line-height:1.5}
+.tl-time{font-size:10px;font-family:var(--mono);color:var(--muted);margin-top:2px}
+
+/* Spinner */
+@keyframes spin{to{transform:rotate(360deg)}}
+.spin{display:inline-block;width:14px;height:14px;border:2px solid var(--border2);border-top-color:var(--accent);border-radius:50%;animation:spin .7s linear infinite;vertical-align:middle;margin-right:6px}
+
+/* Tab bar */
+.tabs{display:flex;gap:4px;border-bottom:1px solid var(--border);margin-bottom:20px}
+.tab{padding:8px 16px;font-size:12px;font-weight:600;cursor:pointer;color:var(--muted);border-bottom:2px solid transparent;transition:all .15s}
+.tab.active{color:var(--accent);border-bottom-color:var(--accent)}
+.tab:hover{color:var(--text)}
+
+/* Scrollbar */
+::-webkit-scrollbar{width:5px;height:5px}
+::-webkit-scrollbar-track{background:var(--bg)}
+::-webkit-scrollbar-thumb{background:var(--border2);border-radius:3px}
+
+/* Tag */
+.tag{display:inline-block;padding:2px 8px;border-radius:4px;font-size:10px;font-weight:600;font-family:var(--mono)}
+.tag-green{background:rgba(16,185,129,.15);color:var(--success)}
+.tag-blue{background:rgba(0,153,255,.15);color:var(--accent2)}
+.tag-warn{background:rgba(245,158,11,.15);color:var(--warn)}
+.tag-red{background:rgba(239,68,68,.12);color:var(--danger)}
+.tag-purple{background:rgba(139,92,246,.15);color:var(--purple)}
+
+/* Config section */
+.config-row{display:grid;grid-template-columns:180px 1fr;gap:12px;align-items:center;padding:10px 0;border-bottom:1px solid var(--border)}
+.config-key{font-size:12px;font-weight:600;color:var(--muted)}
+
+/* Responsive */
+@media(max-width:900px){
+  .shell{grid-template-columns:1fr}
+  .sidebar{display:none}
+  .stats{grid-template-columns:repeat(3,1fr)}
+  .pipeline{grid-template-columns:repeat(3,1fr)}
+  .action-grid{grid-template-columns:1fr}
+}
+</style>
+</head>
+<body>
+<div class="shell">
+
+<!-- Topbar -->
+<div class="topbar">
+  <div class="logo">Genware<span>.ai</span></div>
+  <span style="font-size:12px;color:var(--muted);font-family:var(--mono)">Sales Automation Dashboard</span>
+  <div class="topbar-right">
+    <div class="status-dot"></div>
+    <span class="status-label" id="ai-status">AI Ready</span>
+    <div style="width:32px;height:32px;border-radius:50%;background:linear-gradient(135deg,var(--accent),var(--accent2));display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:800;color:#000">AB</div>
+  </div>
+</div>
+
+<!-- Sidebar -->
+<div class="sidebar">
+  <div class="nav-section">Main</div>
+  <div class="nav-item active" onclick="showView('dashboard')">
+    <svg class="nav-icon" viewBox="0 0 16 16" fill="currentColor"><rect x="1" y="1" width="6" height="6" rx="1"/><rect x="9" y="1" width="6" height="6" rx="1"/><rect x="1" y="9" width="6" height="6" rx="1"/><rect x="9" y="9" width="6" height="6" rx="1"/></svg>
+    Dashboard
+  </div>
+  <div class="nav-item" onclick="showView('pipeline')">
+    <svg class="nav-icon" viewBox="0 0 16 16" fill="currentColor"><path d="M1 3h14v2H1zm0 4h10v2H1zm0 4h7v2H1z"/></svg>
+    Pipeline
+  </div>
+  <div class="nav-item" onclick="showView('ai-actions')">
+    <svg class="nav-icon" viewBox="0 0 16 16" fill="currentColor"><circle cx="8" cy="8" r="7" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M5 8l2 2 4-4" stroke="currentColor" stroke-width="1.5" fill="none"/></svg>
+    AI Actions
+  </div>
+  <div class="nav-item" onclick="showView('add-lead')">
+    <svg class="nav-icon" viewBox="0 0 16 16" fill="currentColor"><path d="M8 1v14M1 8h14" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round"/></svg>
+    Add Lead
+  </div>
+  <div class="nav-section">Automation</div>
+  <div class="nav-item" onclick="showView('scraper')">
+    <svg class="nav-icon" viewBox="0 0 16 16" fill="currentColor"><circle cx="6" cy="6" r="4" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M9.5 9.5L14 14" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
+    Maps Scraper
+  </div>
+  <div class="nav-item" onclick="showView('messages')">
+    <svg class="nav-icon" viewBox="0 0 16 16" fill="currentColor"><path d="M1 2h14v10H9l-3 2-3-2H1z" fill="none" stroke="currentColor" stroke-width="1.5"/></svg>
+    Messages
+  </div>
+  <div class="nav-item" onclick="showView('quotation')">
+    <svg class="nav-icon" viewBox="0 0 16 16" fill="currentColor"><path d="M3 1h10v14H3z" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M6 5h4M6 8h4M6 11h2" stroke="currentColor" stroke-width="1.2" stroke-linecap="round"/></svg>
+    Quotation AI
+  </div>
+  <div class="nav-section">Settings</div>
+  <div class="nav-item" onclick="showView('config')">
+    <svg class="nav-icon" viewBox="0 0 16 16" fill="currentColor"><circle cx="8" cy="8" r="2"/><path d="M8 1v2M8 13v2M1 8h2M13 8h2M3.2 3.2l1.4 1.4M11.4 11.4l1.4 1.4M3.2 12.8l1.4-1.4M11.4 4.6l1.4-1.4" stroke="currentColor" stroke-width="1.5" fill="none" stroke-linecap="round"/></svg>
+    Config / API Keys
+  </div>
+</div>
+
+<!-- Main Content -->
+<div class="main" id="main-content">
+  <!-- Dashboard view rendered by JS -->
+</div>
+
+</div>
+
+<!-- Modal -->
+<div class="modal-overlay" id="modal" style="display:none" onclick="closeModal(event)">
+  <div class="modal" id="modal-inner"></div>
+</div>
+
+<script>
+// ── State ─────────────────────────────────────────────────────────────────────
+const state = {
+  apiKey: localStorage.getItem('gw_key') || '',
+  currentView: 'dashboard',
+  leads: JSON.parse(localStorage.getItem('gw_leads') || 'null') || generateDemoLeads(),
+  config: JSON.parse(localStorage.getItem('gw_cfg') || '{}') || {}
+};
+
+const STAGES = ['Found','Checked','WA Sent','Called','Quoted','Meeting','Closed'];
+const STAGE_TAGS = ['tag-blue','tag-blue','tag-green','tag-warn','tag-purple','tag-warn','tag-green'];
+
+function saveleads(){localStorage.setItem('gw_leads',JSON.stringify(state.leads))}
+
+function generateDemoLeads(){
+  const names=[['Hari Krishna Sharma','Asha Medical Store','Jorhat'],['Bappi Das','Das Hardware & Tools','Dibrugarh'],['Rekha Gogoi','Gogoi Handicrafts','Sibsagar'],['Mridul Borah','North East Bakery','Golaghat'],['Priya Kalita','Kalita Fashion House','Jorhat'],['Rajib Phukan','Phukan Electronics','Tinsukia'],['Anita Devi','Hotel Green Valley','Dibrugarh'],['Sankar Nath','Nath Pharmacy','Jorhat'],['Dipankar Saikia','Saikia Book Depot','Nagaon'],['Binita Paul','Paul Tailors','Sivasagar']];
+  return names.map((n,i)=>({
+    id:'L'+String(i+1).padStart(3,'0'),
+    name:n[0], biz:n[1], city:n[2],
+    phone:'98'+String(Math.floor(Math.random()*100000000)).padStart(8,'0'),
+    email: '',
+    stage: Math.min(i,6),
+    hasWebsite: i%3===0,
+    addedAt: new Date(Date.now()-i*86400000*2).toISOString(),
+    notes: i===2?'Interested in basic website':'',
+    wasSent: i>1, quoteSent: i>3, advance: i===6?15000:0,
+    timeline:[{t:'Added to pipeline',d:new Date(Date.now()-i*86400000*2).toISOString(),c:'blue'}]
+  }));
+}
+
+// ── Views ─────────────────────────────────────────────────────────────────────
+function showView(v){
+  document.querySelectorAll('.nav-item').forEach(el=>{
+    el.classList.toggle('active', el.getAttribute('onclick')?.includes(v))
+  });
+  state.currentView=v;
+  render();
+}
+
+function render(){
+  const el=document.getElementById('main-content');
+  const views={dashboard:renderDashboard,pipeline:renderPipeline,'ai-actions':renderAIActions,'add-lead':renderAddLead,scraper:renderScraper,messages:renderMessages,quotation:renderQuotation,config:renderConfig};
+  el.innerHTML=(views[state.currentView]||renderDashboard)();
+  afterRender();
+}
+
+// ── Dashboard ─────────────────────────────────────────────────────────────────
+function renderDashboard(){
+  const total=state.leads.length;
+  const closed=state.leads.filter(l=>l.stage===6).length;
+  const pipeline=state.leads.filter(l=>l.stage>=4&&l.stage<6).length;
+  const revenue=state.leads.reduce((s,l)=>s+l.advance,0);
+  const waSent=state.leads.filter(l=>l.wasSent).length;
+  return `
+<div class="stats">
+  <div class="stat"><div class="stat-val" style="color:var(--accent2)">${total}</div><div class="stat-label">Total Leads</div><div class="stat-delta up">+${Math.floor(total*.3)} this week</div></div>
+  <div class="stat"><div class="stat-val" style="color:var(--accent)">${waSent}</div><div class="stat-label">WA Sent</div><div class="stat-delta neutral">${Math.round(waSent/total*100)}% contacted</div></div>
+  <div class="stat"><div class="stat-val" style="color:var(--warn)">${pipeline}</div><div class="stat-label">In Pipeline</div><div class="stat-delta neutral">Quote + Meeting</div></div>
+  <div class="stat"><div class="stat-val" style="color:var(--success)">${closed}</div><div class="stat-label">Closed</div><div class="stat-delta up">${Math.round(closed/total*100)}% close rate</div></div>
+  <div class="stat"><div class="stat-val" style="color:var(--purple)">₹${(revenue/1000).toFixed(0)}k</div><div class="stat-label">Advance Collected</div><div class="stat-delta up">+₹${Math.floor(revenue*.2/1000)}k pending</div></div>
+</div>
+
+<div class="card">
+  <div class="card-title">Pipeline Overview</div>
+  <div style="display:grid;grid-template-columns:repeat(7,1fr);gap:6px">
+    ${STAGES.map((s,i)=>{
+      const count=state.leads.filter(l=>l.stage===i).length;
+      const pct=Math.round(count/total*100);
+      return `<div style="text-align:center">
+        <div style="font-size:20px;font-weight:800;color:${['#6b7280','var(--accent2)','var(--accent)','var(--warn)','var(--purple)','#f97316','var(--success)'][i]}">${count}</div>
+        <div style="font-size:10px;color:var(--muted);margin:4px 0">${s}</div>
+        <div style="height:4px;background:var(--border);border-radius:2px"><div style="height:4px;border-radius:2px;width:${pct}%;background:${['#6b7280','var(--accent2)','var(--accent)','var(--warn)','var(--purple)','#f97316','var(--success)'][i]}"></div></div>
+      </div>`}).join('')}
+  </div>
+</div>
+
+<div style="display:grid;grid-template-columns:1fr 1fr;gap:16px">
+  <div class="card">
+    <div class="card-title">Recent Activity</div>
+    ${state.leads.slice(0,5).map(l=>`
+    <div style="display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid var(--border);cursor:pointer" onclick="openLead('${l.id}')">
+      <div style="width:32px;height:32px;border-radius:8px;background:var(--bg3);border:1px solid var(--border);display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:700;color:var(--accent)">${l.name.split(' ').map(x=>x[0]).join('').slice(0,2)}</div>
+      <div style="flex:1;min-width:0">
+        <div style="font-size:13px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${l.name}</div>
+        <div style="font-size:11px;color:var(--muted)">${l.biz}</div>
+      </div>
+      <span class="tag ${STAGE_TAGS[l.stage]}">${STAGES[l.stage]}</span>
+    </div>`).join('')}
+  </div>
+  <div class="card">
+    <div class="card-title">Quick Actions</div>
+    <div style="display:flex;flex-direction:column;gap:8px">
+      <button class="btn btn-primary" style="width:100%;text-align:left" onclick="showView('scraper')">Run Google Maps Scraper</button>
+      <button class="btn btn-ghost" style="width:100%;text-align:left" onclick="runBulkWA()">Send WhatsApp to All Unchecked</button>
+      <button class="btn btn-ghost" style="width:100%;text-align:left" onclick="showView('ai-actions')">Run AI Follow-up Check</button>
+      <button class="btn btn-ghost" style="width:100%;text-align:left" onclick="showView('quotation')">Generate Quotation</button>
+    </div>
+    <div style="margin-top:16px;padding:12px;background:var(--bg3);border-radius:8px;border:1px solid var(--border)">
+      <div style="font-size:11px;color:var(--muted);margin-bottom:4px">Today's Follow-up Calls</div>
+      ${state.leads.filter(l=>l.stage===2||l.stage===3).slice(0,3).map(l=>`
+      <div style="display:flex;align-items:center;justify-content:space-between;padding:5px 0">
+        <span style="font-size:12px">${l.name} — <span style="color:var(--muted)">${l.city}</span></span>
+        <span style="font-size:11px;font-family:var(--mono);color:var(--accent)">${l.phone}</span>
+      </div>`).join('')}
+    </div>
+  </div>
+</div>`;
+}
+
+// ── Pipeline ──────────────────────────────────────────────────────────────────
+function renderPipeline(){
+  return `
+<div class="card" style="padding:16px">
+  <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:16px">
+    <div class="card-title" style="margin:0">Sales Pipeline</div>
+    <button class="btn btn-primary" onclick="showView('add-lead')">+ Add Lead</button>
+  </div>
+  <div class="pipeline">
+    ${STAGES.map((s,i)=>{
+      const leads=state.leads.filter(l=>l.stage===i);
+      const colors=['#6b7280','var(--accent2)','var(--accent)','var(--warn)','var(--purple)','#f97316','var(--success)'];
+      return `<div class="pipe-col s${i+1}">
+        <div class="pipe-header" style="color:${colors[i]}">${s}<span class="pipe-count">${leads.length}</span></div>
+        ${leads.map(l=>`<div class="lead-card" onclick="openLead('${l.id}')">
+          <div class="lead-name">${l.name}</div>
+          <div class="lead-biz">${l.biz}</div>
+          <div class="lead-time">${l.city}</div>
+        </div>`).join('') || `<div style="font-size:10px;color:var(--muted);text-align:center;padding:8px">Empty</div>`}
+      </div>`;
+    }).join('')}
+  </div>
+</div>`;
+}
+
+// ── AI Actions ────────────────────────────────────────────────────────────────
+function renderAIActions(){
+  return `
+<div class="card">
+  <div class="card-title">AI Automation Actions</div>
+  <div class="action-grid">
+    ${[
+      {title:'Scrape Google Maps',desc:'AI finds businesses in your target city & category, checks for websites',badge:'badge-auto',label:'FULLY AUTO',fn:'runScrape'},
+      {title:'WhatsApp Outreach',desc:'AI writes personalised intro message for each lead and sends via WATI API',badge:'badge-ai',label:'AI + API',fn:'runWAOutreach'},
+      {title:'2-Day Follow-up Check',desc:'Checks all leads sent WA 48h+ ago and flags them for your call today',badge:'badge-auto',label:'AUTO',fn:'runFollowupCheck'},
+      {title:'Generate Quotation',desc:'AI reads lead details and writes a full PDF quotation in seconds',badge:'badge-ai',label:'AI DRAFT',fn:'showView("quotation")'},
+      {title:'Razorpay Payment Link',desc:'Auto-generates payment link for advance amount and sends to client',badge:'badge-auto',label:'AUTO',fn:'runPaymentLink'},
+      {title:'Update CRM Stage',desc:'AI reviews conversation history and suggests correct pipeline stage',badge:'badge-ai',label:'AI REVIEW',fn:'runCRMUpdate'},
+    ].map(a=>`
+    <div class="action-card" onclick="${a.fn}()">
+      <div class="action-title">${a.title} <span class="action-badge ${a.badge}">${a.label}</span></div>
+      <div class="action-desc">${a.desc}</div>
+    </div>`).join('')}
+  </div>
+</div>
+
+<div class="card" id="ai-output-card" style="display:none">
+  <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:12px">
+    <div class="card-title" style="margin:0">AI Output</div>
+    <button class="btn btn-ghost" onclick="document.getElementById('ai-output-card').style.display='none'">Clear</button>
+  </div>
+  <div class="ai-output" id="ai-output"></div>
+</div>`;
+}
+
+// ── Add Lead ──────────────────────────────────────────────────────────────────
+function renderAddLead(){
+  return `
+<div class="card" style="max-width:600px">
+  <div class="card-title">Add New Lead</div>
+  <div class="form-row">
+    <div class="form-group"><label>Contact Name</label><input id="f-name" placeholder="e.g. Rajib Phukan"/></div>
+    <div class="form-group"><label>Business Name</label><input id="f-biz" placeholder="e.g. Phukan Electronics"/></div>
+  </div>
+  <div class="form-row">
+    <div class="form-group"><label>Phone</label><input id="f-phone" placeholder="98XXXXXXXX"/></div>
+    <div class="form-group"><label>City</label><input id="f-city" placeholder="Jorhat, Dibrugarh..."/></div>
+  </div>
+  <div class="form-row">
+    <div class="form-group"><label>Category</label>
+      <select id="f-cat">
+        <option>Medical Store</option><option>Hardware Shop</option><option>Restaurant</option>
+        <option>Hotel</option><option>School / College</option><option>Hospital</option>
+        <option>Government Office</option><option>Retail Shop</option><option>Other</option>
+      </select>
+    </div>
+    <div class="form-group"><label>Has Website?</label>
+      <select id="f-web"><option value="false">No Website</option><option value="true">Has Website (needs maintenance)</option></select>
+    </div>
+  </div>
+  <div class="form-group" style="margin-bottom:12px"><label>Notes</label><textarea id="f-notes" placeholder="Any additional details..."></textarea></div>
+  <div class="btn-row">
+    <button class="btn btn-primary" onclick="addLead()">Add Lead to Pipeline</button>
+    <button class="btn btn-ghost" onclick="aiEnrichLead()">AI Enrich from Business Name</button>
+  </div>
+  <div class="ai-output" id="enrich-output" style="display:none;margin-top:12px"></div>
+</div>`;
+}
+
+// ── Scraper ───────────────────────────────────────────────────────────────────
+function renderScraper(){
+  return `
+<div class="card" style="max-width:600px">
+  <div class="card-title">Google Maps Lead Scraper</div>
+  <p style="font-size:13px;color:var(--muted);margin-bottom:16px;line-height:1.6">AI will search Google Maps for businesses in your target area, check if they have a website, and add qualifying leads to your pipeline automatically.</p>
+  <div class="form-row">
+    <div class="form-group"><label>City / Area</label><input id="sc-city" placeholder="Jorhat, Assam" value="Jorhat, Assam"/></div>
+    <div class="form-group"><label>Business Category</label>
+      <select id="sc-cat">
+        <option>medical stores</option><option>hardware shops</option><option>restaurants</option>
+        <option>hotels</option><option>schools</option><option>pharmacies</option><option>retail shops</option>
+      </select>
+    </div>
+  </div>
+  <div class="form-row">
+    <div class="form-group"><label>Max Results</label><input id="sc-max" type="number" value="20" min="5" max="100"/></div>
+    <div class="form-group"><label>Filter</label>
+      <select id="sc-filter"><option>No website only</option><option>Any business</option><option>Has website (maintenance)</option></select>
+    </div>
+  </div>
+  <div class="btn-row">
+    <button class="btn btn-primary" onclick="runScrapeAI()">Run AI Scraper</button>
+    <button class="btn btn-ghost" onclick="openLink('https://apify.com/compass/crawler-google-places')">Open Apify (Live)</button>
+  </div>
+  <div class="ai-output" id="scrape-output" style="display:none;margin-top:16px"></div>
+</div>`;
+}
+
+// ── Messages ──────────────────────────────────────────────────────────────────
+function renderMessages(){
+  return `
+<div style="display:grid;grid-template-columns:1fr 1fr;gap:16px">
+  <div class="card">
+    <div class="card-title">WhatsApp Message Generator</div>
+    <div class="form-group" style="margin-bottom:12px"><label>Select Lead</label>
+      <select id="msg-lead">
+        ${state.leads.filter(l=>l.stage<=2).map(l=>`<option value="${l.id}">${l.name} — ${l.biz}</option>`).join('')}
+      </select>
+    </div>
+    <div class="form-group" style="margin-bottom:12px"><label>Message Type</label>
+      <select id="msg-type">
+        <option value="intro">Initial Outreach</option>
+        <option value="followup">2-Day Follow-up</option>
+        <option value="quote">Quotation Follow-up</option>
+      </select>
+    </div>
+    <div class="btn-row">
+      <button class="btn btn-primary" onclick="generateMessage()">Generate with AI</button>
+    </div>
+  </div>
+  <div class="card">
+    <div class="card-title">Generated Message</div>
+    <div class="ai-output" id="msg-output" style="min-height:180px">Click "Generate with AI" to create a personalised WhatsApp message for your lead.</div>
+    <div class="btn-row" style="margin-top:12px">
+      <button class="btn btn-primary" id="send-btn" style="display:none" onclick="simulateSend()">Send via WATI</button>
+      <button class="btn btn-ghost" id="copy-btn" style="display:none" onclick="copyMsg()">Copy Message</button>
+    </div>
+  </div>
+</div>
+<div class="card">
+  <div class="card-title">Message Templates</div>
+  <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:12px">
+    ${[
+      {name:'Initial Outreach',type:'intro',tag:'tag-green'},
+      {name:'2-Day Follow-up',type:'followup',tag:'tag-blue'},
+      {name:'Quote Sent Follow-up',type:'quote',tag:'tag-purple'},
+    ].map(t=>`
+    <div style="background:var(--bg3);border:1px solid var(--border);border-radius:8px;padding:14px">
+      <div style="display:flex;align-items:center;gap:8px;margin-bottom:8px">
+        <span class="tag ${t.tag}">${t.type}</span>
+      </div>
+      <div style="font-size:12px;font-weight:600;margin-bottom:4px">${t.name}</div>
+      <div style="font-size:11px;color:var(--muted)">AI personalises using lead name, business type and city</div>
+    </div>`).join('')}
+  </div>
+</div>`;
+}
+
+// ── Quotation ─────────────────────────────────────────────────────────────────
+function renderQuotation(){
+  return `
+<div style="display:grid;grid-template-columns:1fr 1fr;gap:16px">
+  <div class="card">
+    <div class="card-title">Quotation Generator</div>
+    <div class="form-group" style="margin-bottom:12px"><label>Client</label>
+      <select id="q-lead">
+        ${state.leads.map(l=>`<option value="${l.id}">${l.name} — ${l.biz}</option>`).join('')}
+      </select>
+    </div>
+    <div class="form-group" style="margin-bottom:12px"><label>Services</label>
+      <select id="q-service" multiple style="height:110px">
+        <option value="website" selected>Basic Website (5 pages)</option>
+        <option value="cctv">CCTV Installation</option>
+        <option value="networking">Networking / LAN</option>
+        <option value="amc">AMC Contract</option>
+        <option value="webapp">Web Application</option>
+        <option value="ecomm">E-commerce Website</option>
+      </select>
+    </div>
+    <div class="form-group" style="margin-bottom:12px"><label>Special Requirements</label>
+      <textarea id="q-notes" placeholder="Any specific features, timeline, client requests..."></textarea>
+    </div>
+    <div class="btn-row">
+      <button class="btn btn-primary" onclick="generateQuotation()">Generate Quotation</button>
+    </div>
+  </div>
+  <div class="card">
+    <div class="card-title">AI Generated Quotation</div>
+    <div class="ai-output" id="quote-output" style="min-height:280px">Select a client and services, then click Generate.</div>
+    <div class="btn-row" style="margin-top:12px">
+      <button class="btn btn-primary" id="quote-send-btn" style="display:none" onclick="sendQuotationToClient()">Send to Client</button>
+      <button class="btn btn-ghost" id="quote-copy-btn" style="display:none" onclick="copyQuote()">Copy Text</button>
+    </div>
+  </div>
+</div>`;
+}
+
+// ── Config ────────────────────────────────────────────────────────────────────
+function renderConfig(){
+  return `
+<div class="card" style="max-width:600px">
+  <div class="card-title">API Configuration</div>
+  <p style="font-size:12px;color:var(--muted);margin-bottom:16px">Connect your tools to enable full automation. Keys are stored locally in your browser.</p>
+  
+  ${[
+    {key:'Claude API Key',id:'cfg-claude',ph:'sk-ant-...'},
+    {key:'WATI API Key',id:'cfg-wati',ph:'WhatsApp Business API key'},
+    {key:'Apify Token',id:'cfg-apify',ph:'Apify API token for Maps scraping'},
+    {key:'Razorpay Key ID',id:'cfg-rzp-id',ph:'rzp_live_...'},
+    {key:'Razorpay Key Secret',id:'cfg-rzp-sec',ph:'Hidden'},
+    {key:'Google Sheet ID',id:'cfg-sheet',ph:'Sheet ID from URL'},
+  ].map(c=>`
+  <div class="config-row">
+    <div class="config-key">${c.key}</div>
+    <input type="password" id="${c.id}" placeholder="${c.ph}" value="${state.config[c.id]||''}" style="background:var(--bg);border:1px solid var(--border);border-radius:7px;padding:8px 12px;color:var(--text);font-family:var(--mono);font-size:12px;width:100%"/>
+  </div>`).join('')}
+  
+  <div class="btn-row" style="margin-top:16px">
+    <button class="btn btn-primary" onclick="saveConfig()">Save Configuration</button>
+    <button class="btn btn-ghost" onclick="loadApiKey()">Load Claude Key</button>
+  </div>
+  
+  <div style="margin-top:24px;padding:14px;background:var(--bg3);border-radius:8px;border:1px solid var(--border)">
+    <div style="font-size:12px;font-weight:700;margin-bottom:8px;color:var(--accent)">Email SMTP (Fallback)</div>
+    <p style="font-size:11px;color:var(--muted);margin-bottom:12px">Configure SMTP to send emails. Use Gmail App Password for Gmail accounts.</p>
+    <div class="config-row">
+      <div class="config-key">SMTP Host</div>
+      <input type="text" id="cfg-smtp-host" placeholder="smtp.gmail.com" value="${state.config['cfg-smtp-host']||''}" style="background:var(--bg);border:1px solid var(--border);border-radius:7px;padding:8px 12px;color:var(--text);font-family:var(--mono);font-size:12px;width:100%"/>
+    </div>
+    <div class="config-row">
+      <div class="config-key">SMTP Port</div>
+      <input type="text" id="cfg-smtp-port" placeholder="587" value="${state.config['cfg-smtp-port']||''}" style="background:var(--bg);border:1px solid var(--border);border-radius:7px;padding:8px 12px;color:var(--text);font-family:var(--mono);font-size:12px;width:100%"/>
+    </div>
+    <div class="config-row">
+      <div class="config-key">SMTP User</div>
+      <input type="text" id="cfg-smtp-user" placeholder="your-email@gmail.com" value="${state.config['cfg-smtp-user']||''}" style="background:var(--bg);border:1px solid var(--border);border-radius:7px;padding:8px 12px;color:var(--text);font-family:var(--mono);font-size:12px;width:100%"/>
+    </div>
+    <div class="config-row">
+      <div class="config-key">SMTP Password</div>
+      <input type="password" id="cfg-smtp-pass" placeholder="App Password (16 chars)" value="${state.config['cfg-smtp-pass']||''}" style="background:var(--bg);border:1px solid var(--border);border-radius:7px;padding:8px 12px;color:var(--text);font-family:var(--mono);font-size:12px;width:100%"/>
+    </div>
+  </div>
+  
+  <div style="margin-top:24px;padding:14px;background:var(--bg3);border-radius:8px;border:1px solid var(--border)">
+    <div style="font-size:12px;font-weight:700;margin-bottom:8px;color:var(--accent)">Make.com Webhook Setup</div>
+    <p style="font-size:11px;color:var(--muted);line-height:1.6">1. Create a scenario in Make.com<br>2. Add Google Sheets → Watch Rows trigger<br>3. Add WATI → Send Template Message<br>4. Add Delay → 48 hours<br>5. Add notification back to you<br><br>Paste your Make webhook URL below to trigger automations from this dashboard:</p>
+    <input id="cfg-make" placeholder="https://hook.eu1.make.com/..." style="width:100%;margin-top:8px;background:var(--bg);border:1px solid var(--border);border-radius:7px;padding:8px 12px;color:var(--text);font-family:var(--mono);font-size:11px"/>
+  </div>
+</div>`;
+}
+
+// ── AI Calls ──────────────────────────────────────────────────────────────────
+async function callClaude(prompt, systemPrompt=''){
+  const key = state.apiKey || localStorage.getItem('gw_key') || '';
+  if(!key){
+    return 'ERROR: No API key set. Go to Config and enter your Claude API key.';
+  }
+  const apiUrl = window.location.origin + '/api/anthropic';
+  const isLocalFile = window.location.protocol === 'file:';
+  const fetchUrl = isLocalFile ? 'https://corsproxy.io/?' + encodeURIComponent('https://api.anthropic.com/v1/messages') : apiUrl;
+  const res = await fetch(fetchUrl,{
+    method:'POST',
+    headers:isLocalFile ? {'Content-Type':'application/json','x-api-key':key,'anthropic-version':'2023-06-01'} : {'Content-Type':'application/json','x-api-key':key,'anthropic-version':'2023-06-01','Origin':'http://localhost:3000'},
+    body:JSON.stringify({
+      model:'claude-sonnet-4-20250514',
+      max_tokens:1000,
+      system: systemPrompt || 'You are an AI sales assistant for Genware Technologies, an IT company in Assam, India. Be concise, professional, and use local context.',
+      messages:[{role:'user',content:prompt}]
+    })
+  });
+  if(!res.ok) return `API Error: ${res.status} ${await res.text()}`;
+  const data=await res.json();
+  return data.content?.[0]?.text || 'No response';
+}
+
+function stream(el, text, delay=12){
+  el.textContent='';
+  let i=0;
+  function tick(){
+    if(i<text.length){el.textContent+=text[i++];el.scrollTop=el.scrollHeight;setTimeout(tick,delay);}
+  }
+  tick();
+}
+
+// ── Action Handlers ───────────────────────────────────────────────────────────
+async function runScrapeAI(){
+  const city=document.getElementById('sc-city')?.value||'Jorhat';
+  const cat=document.getElementById('sc-cat')?.value||'shops';
+  const max=document.getElementById('sc-max')?.value||20;
+  const out=document.getElementById('scrape-output');
+  out.style.display='block';
+  out.innerHTML='<span class="spin"></span> AI is planning your scrape job...';
+
+  const result = await callClaude(
+    `I want to find ${max} ${cat} in ${city} on Google Maps. Give me:
+1. The exact Apify actor URL to use (Google Maps Scraper)
+2. The JSON config I should paste into Apify for this search
+3. The Make.com scenario steps to auto-add results to Google Sheets and filter businesses with no website
+4. Estimated number of qualifying leads I might find
+Be specific and practical.`,
+    'You are an automation expert helping set up lead generation for an IT company in Assam, India. Give step-by-step practical instructions.'
+  );
+  stream(out, result);
+}
+
+async function runWAOutreach(){
+  showOutputCard();
+  const out=document.getElementById('ai-output');
+  out.innerHTML='<span class="spin"></span> Planning WhatsApp outreach campaign...';
+  const unchecked=state.leads.filter(l=>!l.wasSent);
+  const result = await callClaude(
+    `I need to send WhatsApp messages to ${unchecked.length} business owners in Assam who don't have websites. 
+Business types: ${[...new Set(unchecked.map(l=>l.biz.split(' ').slice(-1)[0]))].join(', ')}.
+Give me: 1) The WATI API call format to send a template message, 2) A pre-approved Meta template message for website services, 3) The Make.com steps to trigger sends from Google Sheets automatically, 4) Tips for higher open rates with local business owners in Northeast India.`
+  );
+  stream(out, result);
+}
+
+async function runFollowupCheck(){
+  showOutputCard();
+  const out=document.getElementById('ai-output');
+  out.innerHTML='<span class="spin"></span> Checking follow-up schedule...';
+  const due=state.leads.filter(l=>l.stage===2);
+  const result = await callClaude(
+    `I have ${due.length} leads who received a WhatsApp message 2+ days ago: ${due.map(l=>`${l.name} (${l.biz}, ${l.city})`).join(', ')}.
+Give me: 1) A WhatsApp follow-up message template to send them, 2) A call script for when I call them today (in Assamese business style), 3) How to set up an automated 48-hour delay reminder in Make.com, 4) What to say if they say they already have a website.`
+  );
+  stream(out, result);
+}
+
+async function runPaymentLink(){
+  showOutputCard();
+  const out=document.getElementById('ai-output');
+  out.innerHTML='<span class="spin"></span> Preparing payment automation...';
+  const result = await callClaude(
+    `Set up Razorpay payment link automation for Genware Technologies. I need:
+1. Razorpay API call to create a payment link for ₹15,000 advance
+2. The WhatsApp message template to send the payment link
+3. Make.com webhook to auto-create link when a deal is marked "Closed"
+4. How to auto-log payment confirmation to Google Sheets
+5. A payment receipt message to send after payment`
+  );
+  stream(out, result);
+}
+
+async function runCRMUpdate(){
+  showOutputCard();
+  const out=document.getElementById('ai-output');
+  out.innerHTML='<span class="spin"></span> Reviewing pipeline stages...';
+  const summary=state.leads.map(l=>`${l.name}: stage=${STAGES[l.stage]}, wasSent=${l.wasSent}, notes="${l.notes}"`).join('\n');
+  const result = await callClaude(
+    `Review these leads and suggest correct CRM stage for each:\n${summary}\n\nFor each lead suggest: current stage, correct stage if wrong, next action needed, and priority (High/Med/Low).`
+  );
+  stream(out, result);
+}
+
+async function generateMessage(){
+  const leadId=document.getElementById('msg-lead')?.value;
+  const type=document.getElementById('msg-type')?.value||'intro';
+  const lead=state.leads.find(l=>l.id===leadId)||state.leads[0];
+  const out=document.getElementById('msg-output');
+  out.innerHTML='<span class="spin"></span> Generating message...';
+
+  const prompts={
+    intro:`Write a WhatsApp message (max 160 words) for Genware Technologies to send to ${lead.name}, owner of "${lead.biz}" in ${lead.city}. They don't have a website. Offer website development services. Be friendly, professional, mention local credibility. End with a clear CTA. Write in English with one Assamese phrase.`,
+    followup:`Write a short WhatsApp follow-up message (max 100 words) from Genware Technologies to ${lead.name} of "${lead.biz}" in ${lead.city}. We messaged them 2 days ago about website development. Gentle nudge, create mild urgency, keep it warm. Ask if they have 5 minutes to talk.`,
+    quote:`Write a WhatsApp message (max 120 words) from Genware Technologies to ${lead.name} of "${lead.biz}" saying we've sent them a quotation. Highlight 2-3 key benefits. Ask them to review and let us know if they have questions. Professional but friendly.`
+  };
+
+  const result = await callClaude(prompts[type]);
+  stream(out, result);
+  document.getElementById('send-btn').style.display='inline-block';
+  document.getElementById('copy-btn').style.display='inline-block';
+  if(lead) lead._lastMsg=result;
+}
+
+async function generateQuotation(){
+  const leadId=document.getElementById('q-lead')?.value;
+  const lead=state.leads.find(l=>l.id===leadId)||state.leads[0];
+  const sel=document.getElementById('q-service');
+  const services=sel?[...sel.selectedOptions].map(o=>o.value):['website'];
+  const notes=document.getElementById('q-notes')?.value||'';
+  const out=document.getElementById('quote-output');
+  if(!out){showView('quotation');return;}
+  out.innerHTML='<span class="spin"></span> Generating quotation...';
+
+  const result = await callClaude(
+    `Generate a professional quotation for Genware Technologies (IT company, Assam) for client ${lead.name}, business "${lead.biz}" in ${lead.city}.
+Services requested: ${services.join(', ')}.
+Extra notes: ${notes||'None'}.
+Include: header with Genware details, client details, itemised service table with prices in INR (realistic for Assam market), timeline, payment terms (50% advance, 50% on delivery), validity (30 days), terms & conditions (3 bullet points), closing line.
+Format as plain text that looks like a real quotation.`,
+    'You are a professional business quotation writer for an IT company in Assam, India. Use realistic market prices for Northeast India.'
+  );
+  stream(out, result);
+  document.getElementById('quote-send-btn').style.display='inline-block';
+  document.getElementById('quote-copy-btn').style.display='inline-block';
+}
+
+async function aiEnrichLead(){
+  const biz=document.getElementById('f-biz')?.value;
+  const city=document.getElementById('f-city')?.value||'Assam';
+  if(!biz){alert('Enter a business name first');return;}
+  const out=document.getElementById('enrich-output');
+  if(!out){showView('add-lead');return;}
+  out.style.display='block';
+  out.innerHTML='<span class="spin"></span> AI enriching lead data...';
+  const result = await callClaude(
+    `For a business called "${biz}" in ${city}, Assam, India:
+1. Guess the business category
+2. Likely website status (has website or not)
+3. What IT services they likely need
+4. Best approach to pitch Genware Technologies
+5. Suggested initial message tone (formal/casual)
+Be brief and practical.`
+  );
+  stream(out, result);
+}
+
+function addLead(){
+  const name=document.getElementById('f-name')?.value;
+  const biz=document.getElementById('f-biz')?.value;
+  if(!name||!biz){alert('Name and Business are required');return;}
+  const lead={
+    id:'L'+String(Date.now()).slice(-4),
+    name, biz,
+    phone:document.getElementById('f-phone')?.value||'',
+    city:document.getElementById('f-city')?.value||'',
+    hasWebsite:document.getElementById('f-web')?.value==='true',
+    stage:0,
+    addedAt:new Date().toISOString(),
+    notes:document.getElementById('f-notes')?.value||'',
+    wasSent:false, quoteSent:false, advance:0,
+    timeline:[{t:'Added manually',d:new Date().toISOString(),c:'blue'}]
+  };
+  state.leads.unshift(lead);
+  saveleads();
+  alert(`${name} added to pipeline!`);
+  showView('pipeline');
+}
+
+function showOutputCard(){
+  const c=document.getElementById('ai-output-card');
+  if(c) c.style.display='block';
+}
+
+function simulateSend(){
+  alert('In production: sends via WATI API → marks lead as "WA Sent" → starts 48h delay timer in Make.com.');
+}
+function copyMsg(){
+  const t=document.getElementById('msg-output')?.textContent;
+  if(t){navigator.clipboard.writeText(t);alert('Copied!');}
+}
+function copyQuote(){
+  const t=document.getElementById('quote-output')?.textContent;
+  if(t){navigator.clipboard.writeText(t);alert('Copied!');}
+}
+function runBulkWA(){showView('messages');}
+function runScrape(){showView('scraper');}
+
+function saveConfig(){
+  const ids=['cfg-claude','cfg-wati','cfg-apify','cfg-rzp-id','cfg-rzp-sec','cfg-sheet','cfg-make'];
+  ids.forEach(id=>{const el=document.getElementById(id);if(el) state.config[id]=el.value;});
+  if(state.config['cfg-claude']){
+    state.apiKey=state.config['cfg-claude'];
+    localStorage.setItem('gw_key',state.apiKey);
+  }
+  localStorage.setItem('gw_cfg',JSON.stringify(state.config));
+  alert('Configuration saved!');
+}
+
+function loadApiKey(){
+  const key=prompt('Enter your Claude API key (sk-ant-...):');
+  if(key){state.apiKey=key;localStorage.setItem('gw_key',key);alert('API key saved!');}
+}
+
+// ── Lead Modal ────────────────────────────────────────────────────────────────
+function openLead(id){
+  const lead=state.leads.find(l=>l.id===id);
+  if(!lead) return;
+  const modal=document.getElementById('modal');
+  const inner=document.getElementById('modal-inner');
+  inner.innerHTML=`
+  <div class="modal-header">
+    <div>
+      <div class="modal-title">${lead.name}</div>
+      <div style="font-size:12px;color:var(--muted);margin-top:2px">${lead.biz} · ${lead.city}</div>
+    </div>
+    <button class="close-btn" onclick="closeModal()">✕</button>
+  </div>
+  <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:16px">
+    <div style="background:var(--bg3);border-radius:8px;padding:12px">
+      <div style="font-size:10px;color:var(--muted);margin-bottom:4px">STAGE</div>
+      <span class="tag ${STAGE_TAGS[lead.stage]}">${STAGES[lead.stage]}</span>
+    </div>
+    <div style="background:var(--bg3);border-radius:8px;padding:12px">
+      <div style="font-size:10px;color:var(--muted);margin-bottom:4px">PHONE</div>
+      <div style="font-size:13px;font-family:var(--mono)">${lead.phone||'—'}</div>
+    </div>
+    <div style="background:var(--bg3);border-radius:8px;padding:12px">
+      <div style="font-size:10px;color:var(--muted);margin-bottom:4px">EMAIL</div>
+      ${lead.email ? `<div style="font-size:13px;font-family:var(--mono)">${lead.email}</div>` : `<input type="text" id="lead-email-${lead.id}" placeholder="Add email" style="background:var(--bg);border:1px solid var(--border);border-radius:4px;padding:4px 8px;color:var(--text);font-size:12px;width:100%" onblur="saveLeadEmail('${lead.id}')"/>`}
+    </div>
+    <div style="background:var(--bg3);border-radius:8px;padding:12px">
+      <div style="font-size:10px;color:var(--muted);margin-bottom:4px">WEBSITE</div>
+      <div style="font-size:12px">${lead.hasWebsite?'Has website (maintenance)':'No website'}</div>
+    </div>
+    <div style="background:var(--bg3);border-radius:8px;padding:12px">
+      <div style="font-size:10px;color:var(--muted);margin-bottom:4px">ADVANCE</div>
+      <div style="font-size:13px;font-weight:700;color:var(--success)">₹${lead.advance.toLocaleString()}</div>
+    </div>
+  </div>
+  ${lead.notes?`<div style="background:var(--bg3);border-radius:8px;padding:12px;margin-bottom:16px;font-size:12px;color:var(--muted)">${lead.notes}</div>`:''}
+  <div style="margin-bottom:8px;font-size:11px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.8px">Move to Stage</div>
+  <div style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:16px">
+    ${STAGES.map((s,i)=>`<button class="btn ${i===lead.stage?'btn-primary':'btn-ghost'}" style="font-size:11px;padding:6px 12px" onclick="moveLead('${id}',${i})">${s}</button>`).join('')}
+  </div>
+  <div class="btn-row">
+    <button class="btn btn-primary" onclick="closeModal();showView('messages')">Generate WA Message</button>
+    <button class="btn btn-ghost" onclick="closeModal();showView('quotation')">Create Quotation</button>
+    ${lead.email ? `<button class="btn btn-primary" style="background:var(--accent)" onclick="sendQuickEmail('${lead.id}')">Send Email</button>` : `<button class="btn btn-ghost" onclick="promptEmail('${lead.id}')">Add Email</button>`}
+    <button class="btn btn-danger" onclick="deleteLead('${id}')">Remove Lead</button>
+  </div>`;
+  modal.style.display='flex';
+}
+
+function moveLead(id, stage){
+  const lead=state.leads.find(l=>l.id===id);
+  if(lead){
+    lead.stage=stage;
+    if(stage===2) lead.wasSent=true;
+    if(stage===4) lead.quoteSent=true;
+    lead.timeline=lead.timeline||[];
+    lead.timeline.push({t:`Moved to ${STAGES[stage]}`,d:new Date().toISOString(),c:'green'});
+    saveleads();
+    closeModal();
+    render();
+  }
+}
+
+function deleteLead(id){
+  if(confirm('Remove this lead?')){
+    state.leads=state.leads.filter(l=>l.id!==id);
+    saveleads();
+    closeModal();
+    render();
+  }
+}
+
+function closeModal(e){
+  if(!e||e.target===document.getElementById('modal')){
+    document.getElementById('modal').style.display='none';
+  }
+}
+
+// ── Email Functions ───────────────────────────────────────────────────────────
+async function sendEmail(to, subject, body) {
+  const cfg = state.config;
+  if(!cfg['cfg-smtp-host'] || !cfg['cfg-smtp-user'] || !cfg['cfg-smtp-pass']){
+    return { success: false, error: 'SMTP not configured. Go to Config and add SMTP settings.' };
+  }
+  
+  try {
+    const res = await fetch('/api/email/send', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        to: to,
+        subject: subject,
+        body: body,
+        smtpHost: cfg['cfg-smtp-host'],
+        smtpPort: cfg['cfg-smtp-port'] || '587',
+        smtpUser: cfg['cfg-smtp-user'],
+        smtpPass: cfg['cfg-smtp-pass']
+      })
+    });
+    return await res.json();
+  } catch(e) {
+    return { success: false, error: e.message };
+  }
+}
+
+function updateLeadEmail(id, email) {
+  const lead = state.leads.find(l => l.id === id);
+  if(lead) {
+    lead.email = email;
+    saveleads();
+  }
+}
+
+function saveLeadEmail(id) {
+  const input = document.getElementById('lead-email-' + id);
+  if(input && input.value) {
+    updateLeadEmail(id, input.value);
+  }
+}
+
+async function sendQuotationToClient() {
+  const leadId = document.getElementById('q-lead').value;
+  const lead = state.leads.find(l => l.id === leadId);
+  const quoteText = document.getElementById('quote-output').innerText;
+  
+  if(!lead) {
+    alert('Please select a lead first');
+    return;
+  }
+  
+  if(!lead.email) {
+    const email = prompt('No email found for this lead. Enter client email:');
+    if(!email) return;
+    updateLeadEmail(leadId, email);
+    lead.email = email;
+  }
+  
+  const subject = `Quotation for ${lead.biz} - Genware Technologies`;
+  const result = await sendEmail(lead.email, subject, quoteText);
+  
+  if(result.success) {
+    alert('Quotation sent to ' + lead.email);
+    lead.quoteSent = true;
+    lead.stage = 4;
+    lead.timeline.push({t:'Quotation sent',d:new Date().toISOString(),c:'green'});
+    saveleads();
+    showView('pipeline');
+  } else {
+    alert('Failed to send: ' + result.error);
+  }
+}
+
+function promptEmail(id) {
+  const email = prompt('Enter client email address:');
+  if(email) {
+    updateLeadEmail(id, email);
+    const lead = state.leads.find(l => l.id === id);
+    sendQuickEmail(id);
+  }
+}
+
+async function sendQuickEmail(id) {
+  const cfg = state.config;
+  if(!cfg['cfg-smtp-host'] || !cfg['cfg-smtp-user'] || !cfg['cfg-smtp-pass']){
+    alert('Please configure SMTP in Config first. Go to Config and add SMTP settings.');
+    return;
+  }
+  
+  const lead = state.leads.find(l => l.id === id);
+  if(!lead || !lead.email) {
+    alert('No email found for this lead');
+    return;
+  }
+  
+  const subject = prompt('Email subject:', `Inquiry about IT Services - ${lead.biz}`);
+  if(!subject) return;
+  
+  const message = prompt('Email message:', `Dear ${lead.name},\n\nI found your business "${lead.biz}" and would like to offer our professional IT services.\n\nWe specialize in:\n- Website Development\n- Digital Marketing\n- Business Automation\n\nWould you be interested in a free consultation?\n\nBest regards,\nGenware Technologies`);
+  
+  if(!message) return;
+  
+  const result = await sendEmail(lead.email, subject, message);
+  
+  if(result.success) {
+    alert('Email sent to ' + lead.email);
+    lead.timeline = lead.timeline || [];
+    lead.timeline.push({t:'Email sent',d:new Date().toISOString(),c:'green'});
+    saveleads();
+  } else {
+    alert('Failed to send: ' + result.error);
+  }
+}
+
+function afterRender(){}
+
+function openLink(url){window.open(url,'_blank');}
+
+// ── Init ──────────────────────────────────────────────────────────────────────
+render();
+</script>
+</body>
+</html>

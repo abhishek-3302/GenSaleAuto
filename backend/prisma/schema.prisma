@@ -1,0 +1,65 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = "file:./dev.db"
+}
+
+model User {
+  id        Int      @id @default(autoincrement())
+  name      String
+  email     String   @unique
+  password  String
+  company   String   @default("Genware Technologies")
+  phone     String?
+  role      String   @default("user")
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  leads     Lead[]
+  settings  Settings?
+}
+
+model Lead {
+  id              Int       @id @default(autoincrement())
+  userId          Int
+  businessName    String
+  category        String
+  address         String?
+  city            String
+  state           String?
+  phone           String?
+  website         String?
+  websiteStatus   String    @default("No Website")
+  whatsappSent    Boolean   @default(false)
+  whatsappSentAt  DateTime?
+  replyStatus     String    @default("No Reply")
+  interested      String    @default("Pending")
+  dealStatus      String    @default("Open")
+  dealValue       Float     @default(0)
+  notes           String?
+  messages        String?
+  followUpScheduled DateTime?
+  followUpSent    Boolean   @default(false)
+  googleRating    Float?
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+  user            User      @relation(fields: [userId], references: [id])
+}
+
+model Settings {
+  id                   Int      @id @default(autoincrement())
+  userId               Int      @unique
+  googleMapsApiKey     String?
+  apifyApiKey          String?
+  whatsappPhoneNumberId String?
+  whatsappAccessToken  String?
+  messageTemplate      String   @default("Hello {{businessName}}, I found your business on Google Maps and would like to offer you our professional IT services. We specialize in website development, digital marketing, and business automation. Would you be interested in a free consultation?")
+  followUpTemplate     String   @default("Hello {{businessName}}, just following up on my previous message. Our IT services can help grow your business significantly. Would you like to schedule a call to discuss?")
+  autoFollowUpEnabled  Boolean  @default(true)
+  followUpDelayHours   Int      @default(48)
+  createdAt            DateTime @default(now())
+  updatedAt            DateTime @updatedAt
+  user                 User     @relation(fields: [userId], references: [id])
+}
